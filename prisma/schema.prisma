@@ -1,0 +1,447 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Quotation {
+  id          String            @id @default(cuid())
+  client      Client            @relation(fields: [clientId], references: [id])
+  clientId    String
+  issueDate   DateTime          @default(now())
+  eventDate   DateTime
+  validUntil  DateTime?
+  status      String            @default("DRAFT")
+  notes       String?
+  terms       String?
+  subtotal    Decimal           @default(0)
+  discount    Decimal           @default(0)
+  tax         Decimal           @default(0)
+  totalAmount Decimal           @default(0)
+  items       QuotationItem[]
+  invoices    Invoice[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model QuotationItem {
+  id           String     @id @default(cuid())
+  quotation    Quotation  @relation(fields: [quotationId], references: [id])
+  quotationId  String
+  service      Service?   @relation(fields: [serviceId], references: [id])
+  serviceId    String?
+  description  String
+  category     String?
+  quantity     Int        @default(1)
+  unitPrice    Decimal
+  total        Decimal
+}
+
+model Invoice {
+  id           String        @id @default(cuid())
+  quotation    Quotation?    @relation(fields: [quotationId], references: [id])
+  quotationId  String?
+  client       Client        @relation(fields: [clientId], references: [id])
+  clientId     String
+  invoiceNumber String       @unique
+  issueDate    DateTime      @default(now())
+  dueDate      DateTime?
+  status       String        @default("DRAFT")
+  paymentMethod String?
+  paymentLink  String?
+  notes        String?
+  terms        String?
+  subtotal     Decimal       @default(0)
+  discount     Decimal       @default(0)
+  tax          Decimal       @default(0)
+  totalAmount  Decimal       @default(0)
+  paidAmount   Decimal       @default(0)
+  balanceDue   Decimal       @default(0)
+  items        InvoiceItem[]
+  payments     Payment[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  invoiceId   String
+  service     Service? @relation(fields: [serviceId], references: [id])
+  serviceId   String?
+  description String
+  category    String?
+  quantity    Int      @default(1)
+  unitPrice   Decimal
+  total       Decimal
+}
+
+model Payment {
+  id                  String   @id @default(cuid())
+  invoice             Invoice  @relation(fields: [invoiceId], references: [id])
+  invoiceId           String
+  method              String
+  status              String   @default("PENDING")
+  amount              Decimal
+  reference           String?
+  razorpayPaymentId   String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Terms {
+  id        String   @id @default(cuid())
+  content   String
+  updatedAt DateTime @updatedAt
+}
+
+model Artist {
+  id          String             @id @default(cuid())
+  name        String
+  email       String?            @unique
+  phone       String?
+  designation String?
+  active      Boolean            @default(true)
+  assignments ArtistAssignment[]
+  submissions WorkSubmission[]
+  earnings    ArtistEarning[]
+  settlements ArtistSettlement[]
+  artistExpenses ArtistExpense[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model ArtistAssignment {
+  id               String           @id @default(cuid())
+  artist           Artist           @relation(fields: [artistId], references: [id])
+  artistId         String
+  booking          Booking          @relation(fields: [bookingId], references: [id])
+  bookingId        String
+  bookingService   BookingService   @relation(fields: [bookingServiceId], references: [id])
+  bookingServiceId String
+  status           String           @default("PENDING")
+  notes            String?
+  assignedAt       DateTime         @default(now())
+  completedAt      DateTime?
+  submissions      WorkSubmission[]
+  earning          ArtistEarning?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([bookingServiceId, artistId])
+}
+
+model WorkSubmission {
+  id           String           @id @default(cuid())
+  assignment   ArtistAssignment @relation(fields: [assignmentId], references: [id])
+  assignmentId String
+  artist       Artist           @relation(fields: [artistId], references: [id])
+  artistId     String
+  notes        String?
+  completedAt  DateTime         @default(now())
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model ArtistEarning {
+  id           String           @id @default(cuid())
+  assignment   ArtistAssignment @relation(fields: [assignmentId], references: [id])
+  assignmentId String           @unique
+  artist       Artist           @relation(fields: [artistId], references: [id])
+  artistId     String
+  amount       Decimal
+  status       String           @default("ACCRUED")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model ArtistSettlement {
+  id          String   @id @default(cuid())
+  artist      Artist   @relation(fields: [artistId], references: [id])
+  artistId    String
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Decimal
+  status      String   @default("PENDING")
+  settledAt   DateTime?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  permissions String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String?
+  emailVerified DateTime?
+  image         String?
+  role          Role      @relation(fields: [roleId], references: [id])
+  roleId        String
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Client {
+  id              String    @id @default(cuid())
+  name            String
+  mobileNumber    String
+  whatsappNumber  String?
+  email           String?
+  address         String?
+  notes           String?
+  birthDate       DateTime?
+  anniversaryDate DateTime?
+  segment         String?
+  repeatCount     Int       @default(0)
+  lastBookingAt   DateTime?
+  inactiveAt      DateTime?
+  bookings        Booking[]
+  quotations      Quotation[]
+  invoices        Invoice[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Service {
+  id              String          @id @default(cuid())
+  name            String
+  durationMinutes Int
+  price           Decimal
+  artistPayRate   Decimal
+  description     String?
+  active          Boolean         @default(true)
+  bookingServices BookingService[]
+  guestServices   GuestService[]
+  quotationItems  QuotationItem[]
+  invoiceItems    InvoiceItem[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Booking {
+  id             String   @id @default(cuid())
+  client         Client   @relation(fields: [clientId], references: [id])
+  clientId       String
+  bookingDate    DateTime @default(now())
+  eventDate      DateTime
+  readyTime      DateTime
+  appointmentTime DateTime
+  guestCount     Int      @default(1)
+  locationType   String   @default("STUDIO")
+  workLocation   String?
+  travelCharge   Decimal  @default(0)
+  pickupStatus   String   @default("NONE")
+  status         String   @default("PENDING")
+  source         String   @default("DIRECT")
+  notes          String?
+  totalAmount    Decimal  @default(0)
+  paidAmount     Decimal  @default(0)
+  services       BookingService[]
+  guests         Guest[]
+  artistAssignments ArtistAssignment[]
+  inventoryTransactions InventoryTransaction[]
+  inventoryConsumptions InventoryConsumption[]
+  travelExpenses TravelExpense[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model BookingService {
+  id                String            @id @default(cuid())
+  booking           Booking           @relation(fields: [bookingId], references: [id])
+  bookingId         String
+  service           Service           @relation(fields: [serviceId], references: [id])
+  serviceId         String
+  quantity          Int               @default(1)
+  unitPrice         Decimal
+  artistPayRate     Decimal
+  total             Decimal
+  artistAssignments ArtistAssignment[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+}
+
+model Guest {
+  id             String         @id @default(cuid())
+  booking        Booking        @relation(fields: [bookingId], references: [id])
+  bookingId      String
+  name           String
+  contactNumber  String?
+  whatsappNumber String?
+  isPrimary      Boolean        @default(false)
+  notes          String?
+  services       GuestService[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model GuestService {
+  id         String   @id @default(cuid())
+  guest      Guest    @relation(fields: [guestId], references: [id])
+  guestId    String
+  service    Service  @relation(fields: [serviceId], references: [id])
+  serviceId  String
+  quantity   Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Account {
+  id                 String   @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?
+  access_token       String?
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?
+  session_state      String?
+  oauth_token_secret String?
+  oauth_token        String?
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([identifier, token])
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  type        String
+  content     String
+  referenceId String?
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model JobLog {
+  id        String   @id @default(cuid())
+  name      String
+  status    String
+  message   String?
+  runAt     DateTime @default(now())
+}
+
+model CampaignTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  category  String?
+  subject   String
+  body      String
+  channel   String   @default("WHATSAPP")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InventoryItem {
+  id             String                 @id @default(cuid())
+  name           String
+  sku            String?                @unique
+  description    String?
+  unit           String?                @default("pcs")
+  unitCost       Decimal                @default(0)
+  quantityOnHand Int                    @default(0)
+  reorderLevel   Int                    @default(0)
+  transactions   InventoryTransaction[]
+  consumptions   InventoryConsumption[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+}
+
+model InventoryTransaction {
+  id              String        @id @default(cuid())
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
+  inventoryItemId String
+  quantity        Int
+  transactionType String        @default("PURCHASE")
+  note            String?
+  booking         Booking?      @relation(fields: [bookingId], references: [id])
+  bookingId       String?
+  createdAt       DateTime      @default(now())
+}
+
+model InventoryConsumption {
+  id              String        @id @default(cuid())
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
+  inventoryItemId String
+  booking         Booking?      @relation(fields: [bookingId], references: [id])
+  bookingId       String?
+  quantityUsed    Int
+  notes           String?
+  consumedAt      DateTime      @default(now())
+}
+
+model Expense {
+  id            String   @id @default(cuid())
+  category      String
+  amount        Decimal
+  description   String?
+  vendor        String?
+  paymentMethod String?
+  expenseDate   DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+}
+
+model ArtistExpense {
+  id          String   @id @default(cuid())
+  artist      Artist   @relation(fields: [artistId], references: [id])
+  artistId    String
+  amount      Decimal
+  description String?
+  expenseDate DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+}
+
+model TravelExpense {
+  id           String   @id @default(cuid())
+  booking      Booking? @relation(fields: [bookingId], references: [id])
+  bookingId    String?
+  amount       Decimal
+  fromLocation String?
+  toLocation   String?
+  description  String?
+  travelDate   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now())
+}

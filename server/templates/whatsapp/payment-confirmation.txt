@@ -1,0 +1,1 @@
+Hello {{clientName}},\nWe received your payment for booking {{bookingId}}. Amount: {{amount}}.\nThank you!\n

@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  permissions String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role      @relation(fields: [roleId], references: [id])
+  roleId        String
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Client {
+  id             String    @id @default(cuid())
+  name           String
+  mobileNumber   String
+  whatsappNumber String?
+  email          String?
+  address        String?
+  notes          String?
+  repeatCount    Int       @default(0)
+  inactiveAt     DateTime?
+  bookings       Booking[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Service {
+  id              String          @id @default(cuid())
+  name            String
+  durationMinutes Int
+  price           Decimal
+  artistPayRate   Decimal
+  description     String?
+  active          Boolean         @default(true)
+  bookingServices BookingService[]
+  guestServices   GuestService[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Booking {
+  id              String           @id @default(cuid())
+  client          Client           @relation(fields: [clientId], references: [id])
+  clientId        String
+  bookingDate     DateTime         @default(now())
+  eventDate       DateTime
+  readyTime       DateTime
+  appointmentTime DateTime
+  guestCount      Int              @default(1)
+  locationType    String           @default("STUDIO")
+  workLocation    String?
+  travelCharge    Decimal          @default(0)
+  pickupStatus    String           @default("NONE")
+  status          String           @default("PENDING")
+  source          String           @default("DIRECT")
+  notes           String?
+  totalAmount     Decimal          @default(0)
+  paidAmount      Decimal          @default(0)
+  services        BookingService[]
+  guests          Guest[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model BookingService {
+  id            String    @id @default(cuid())
+  booking       Booking   @relation(fields: [bookingId], references: [id])
+  bookingId     String
+  service       Service   @relation(fields: [serviceId], references: [id])
+  serviceId     String
+  quantity      Int       @default(1)
+  unitPrice     Decimal
+  artistPayRate Decimal
+  total         Decimal
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Guest {
+  id             String         @id @default(cuid())
+  booking        Booking        @relation(fields: [bookingId], references: [id])
+  bookingId      String
+  name           String
+  contactNumber  String?
+  whatsappNumber String?
+  isPrimary      Boolean        @default(false)
+  notes          String?
+  services       GuestService[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model GuestService {
+  id         String   @id @default(cuid())
+  guest      Guest    @relation(fields: [guestId], references: [id])
+  guestId    String
+  service    Service  @relation(fields: [serviceId], references: [id])
+  serviceId  String
+  quantity   Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Account {
+  id                 String   @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?
+  access_token       String?
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?
+  session_state      String?
+  oauth_token_secret String?
+  oauth_token        String?
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([identifier, token])
+}

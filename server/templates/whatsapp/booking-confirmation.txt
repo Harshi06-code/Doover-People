@@ -1,0 +1,1 @@
+Hello {{clientName}},\nYour booking (ID: {{bookingId}}) is confirmed for {{eventDate}} at {{workLocation}}.\nThank you!\n
